@@ -1,0 +1,88 @@
+# CI for jcs-rb — the gates the gem promises, enforced by the repo.
+#
+# Before this file the repo had NO Actions at all:
+#   gh api repos/SuperInstance/jcs-rb/contents/.github/workflows -> 404 Not Found
+# so every push to jcs-rb ran ZERO checks. jcs-rb is the fleet's
+# canonical-JSON writer as a standalone gem: token-preserving, CPython-parity,
+# extracted from fleet-tape and itself a port of fleet-cell's src/json.rs.
+# That writer is the identity substrate behind EVERY quilt-cell/v1 tape hash.
+# A silent break in it — a float spelled differently, an integer truncated,
+# an escaping changed — would have changed the hash of every cell the fleet
+# writes, in production, with no gate to notice. It is also the crate whose
+# dialect is explicitly NOT RFC 8785, so the pins that keep the divergence
+# honest are the whole point of the repo.
+#
+# House shape (the house RubyGems chain — do not invent a new one):
+#   gem build -> gem install into a SCRATCH GEM_HOME -> run the suite
+#   FROM THE INSTALLED COPY, never from the working tree.
+#
+# Rules this file obeys:
+#   * NO third-party actions. The only action referenced here is
+#     actions/checkout@v7; it is a first-party action whose major tag was
+#     verified to resolve AND to have a published release (gh api
+#     repos/actions/<action>/git/ref/tags/<major> and
+#     gh api repos/actions/<action>/releases/latest): checkout v7 -> v7.0.1
+#     (2026-07-20). The v4 pins the older sibling repos still carry are
+#     deprecated (Node 20); the runners now force them onto Node 24.
+#   * NO ruby/setup-ruby (it is third-party) and NO version matrix. The
+#     ubuntu-24.04 runner ships a Ruby that satisfies the gemspec's own
+#     required_ruby_version (>= 3.0). A matrix needs a third-party action, so
+#     the wish for one is recorded in the PR body instead of being faked here.
+#   * The suite runs FROM THE INSTALLED COPY, not from the working tree: the
+#     gem is built, installed into a scratch GEM_HOME, the suite and its
+#     fixtures are copied into the installed gem directory, and the tests run
+#     with the working tree on no load path at all. The step PRINTS the
+#     loaded gem path, so which copy is under test is a fact, not a claim.
+#   * minitest — the gemspec's own declared development dependency — is
+#     installed into the scratch GEM_HOME: a scratch home hides the runner's
+#     system gems, and without it the suite dies on
+#     `cannot load such file -- minitest/autorun` before a single assertion.
+#   * This gem has ZERO runtime dependencies, so the only thing the scratch
+#     home must supply is the suite's own dev dependency.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gem:
+    name: build, install, test from the installed copy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: the ruby the runner ships (recorded, not pinned)
+        run: |
+          ruby --version
+          gem --version
+      - name: build the gem
+        run: gem build jcs-rb.gemspec --output "$RUNNER_TEMP/jcs-rb.gem"
+      - name: install into a SCRATCH GEM_HOME
+        run: |
+          export GEM_HOME="$RUNNER_TEMP/gem_home"
+          export GEM_PATH="$GEM_HOME"
+          export PATH="$GEM_HOME/bin:$PATH"
+          echo "GEM_HOME=$GEM_HOME" >> "$GITHUB_ENV"
+          echo "GEM_PATH=$GEM_PATH" >> "$GITHUB_ENV"
+          echo "PATH=$PATH" >> "$GITHUB_ENV"
+          gem install --no-document minitest -v '~> 5.0'
+          gem install --no-document --local "$RUNNER_TEMP/jcs-rb.gem"
+      - name: the suite runs FROM THE INSTALLED COPY
+        run: |
+          GEMDIR=$(ruby -e "print Gem::Specification.find_by_name('jcs-rb').gem_dir")
+          echo "installed at: $GEMDIR"
+          echo "the library under test is loaded from:"
+          ruby -e "require 'jcs_rb'; puts Gem.loaded_specs['jcs-rb'].full_gem_path"
+          cp -R test "$GEMDIR"/
+          cd "$GEMDIR"
+          for f in test/*_test.rb test/test_*.rb; do
+            [ -e "$f" ] || continue
+            case "$f" in *test_helper.rb) continue ;; esac
+            echo "[run] $f"
+            ruby -Ilib -Itest "$f"
+          done
