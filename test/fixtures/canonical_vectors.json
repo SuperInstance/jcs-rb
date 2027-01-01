@@ -1,0 +1,357 @@
+{
+  "schema": "fleet-cell-canonical-vectors/1",
+  "provenance": {
+    "source": "/home/caseydigennaro/fleet-cell/tests/canonical_vectors.rs",
+    "source_note": "fleet-cell tests/canonical_vectors.rs (quilt published vectors as TEST DATA ONLY)",
+    "extracted_at": "2027-01-01T05:08:12Z",
+    "extractor": "tools/extract_canonical_vectors.rb",
+    "target": "got (fleet-cell 0.2.1 byte-pinned writer output; equals CPython json.dumps(sort_keys=True, separators=(',',':')) on all 43)"
+  },
+  "count": 43,
+  "cases": [
+    {
+      "i": 0,
+      "name": "int renders as an int",
+      "input": "40",
+      "want": "40",
+      "got": "40",
+      "conforms": true
+    },
+    {
+      "i": 1,
+      "name": "float renders with its marker (the spec's named hazard)",
+      "input": "40.0",
+      "want": "40.0",
+      "got": "40.0",
+      "conforms": true
+    },
+    {
+      "i": 2,
+      "name": "int and float are NOT the same value",
+      "input": "[40,40.0]",
+      "want": "[40,40.0]",
+      "got": "[40,40.0]",
+      "conforms": true
+    },
+    {
+      "i": 3,
+      "name": "negative zero",
+      "input": "-0.0",
+      "want": "-0.0",
+      "got": "-0.0",
+      "conforms": true
+    },
+    {
+      "i": 4,
+      "name": "zero",
+      "input": "0.0",
+      "want": "0.0",
+      "got": "0.0",
+      "conforms": true
+    },
+    {
+      "i": 5,
+      "name": "the low exponent-form boundary: kk = -5, still an exponent",
+      "input": "1e-6",
+      "want": "1e-6",
+      "got": "1e-06",
+      "conforms": false
+    },
+    {
+      "i": 6,
+      "name": "a float well inside the exponent form",
+      "input": "1e-7",
+      "want": "1e-7",
+      "got": "1e-07",
+      "conforms": false
+    },
+    {
+      "i": 7,
+      "name": "the high exponent-form boundary: kk = 17",
+      "input": "1e+16",
+      "want": "1e+16",
+      "got": "1e+16",
+      "conforms": true
+    },
+    {
+      "i": 8,
+      "name": "a large float, kk = 22",
+      "input": "1e+21",
+      "want": "1e+21",
+      "got": "1e+21",
+      "conforms": true
+    },
+    {
+      "i": 9,
+      "name": "a shortest-round-trip float with 16 significant digits",
+      "input": "333333333.3333333",
+      "want": "333333333.3333333",
+      "got": "333333333.3333333",
+      "conforms": true
+    },
+    {
+      "i": 10,
+      "name": "a negative float",
+      "input": "-1.5",
+      "want": "-1.5",
+      "got": "-1.5",
+      "conforms": true
+    },
+    {
+      "i": 11,
+      "name": "keys sorted, not insertion order",
+      "input": "{\"C\":3,\"a\":2,\"b\":1}",
+      "want": "{\"C\":3,\"a\":2,\"b\":1}",
+      "got": "{\"C\":3,\"a\":2,\"b\":1}",
+      "conforms": true
+    },
+    {
+      "i": 12,
+      "name": "the astral-plane keys (UTF-8 byte order)",
+      "input": "{\"\":\"B\",\"𐀀\":\"A\"}",
+      "want": "{\"\":\"B\",\"𐀀\":\"A\"}",
+      "got": "{\"\\ue000\":\"B\",\"\\ud800\\udc00\":\"A\"}",
+      "conforms": false
+    },
+    {
+      "i": 13,
+      "name": "nested objects sort at every level",
+      "input": "{\"a\":[3,{\"p\":2,\"q\":1}],\"z\":{\"x\":2,\"y\":1}}",
+      "want": "{\"a\":[3,{\"p\":2,\"q\":1}],\"z\":{\"x\":2,\"y\":1}}",
+      "got": "{\"a\":[3,{\"p\":2,\"q\":1}],\"z\":{\"x\":2,\"y\":1}}",
+      "conforms": true
+    },
+    {
+      "i": 14,
+      "name": "null, true and false",
+      "input": "[null,true,false]",
+      "want": "[null,true,false]",
+      "got": "[null,true,false]",
+      "conforms": true
+    },
+    {
+      "i": 15,
+      "name": "an empty object and an empty array",
+      "input": "[{},[]]",
+      "want": "[{},[]]",
+      "got": "[{},[]]",
+      "conforms": true
+    },
+    {
+      "i": 16,
+      "name": "strings escape the standard way",
+      "input": "[\"quote\\\" back\\\\ tab\\t newline\\n\"]",
+      "want": "[\"quote\\\" back\\\\ tab\\t newline\\n\"]",
+      "got": "[\"quote\\\" back\\\\ tab\\t newline\\n\"]",
+      "conforms": true
+    },
+    {
+      "i": 17,
+      "name": "non-ASCII is NOT escaped",
+      "input": "\"café 中文\"",
+      "want": "\"café 中文\"",
+      "got": "\"caf\\u00e9 \\u4e2d\\u6587\"",
+      "conforms": false
+    },
+    {
+      "i": 18,
+      "name": "a big integer stays exact",
+      "input": "9007199254740993",
+      "want": "9007199254740993",
+      "got": "9007199254740993",
+      "conforms": true
+    },
+    {
+      "i": 19,
+      "name": "a big integer and its float neighbour are different values",
+      "input": "[9007199254740993,9007199254740992.0]",
+      "want": "[9007199254740993,9007199254740992.0]",
+      "got": "[9007199254740993,9007199254740992.0]",
+      "conforms": true
+    },
+    {
+      "i": 20,
+      "name": "deep nesting",
+      "input": "{\"a\":{\"b\":{\"c\":{\"d\":[1,2,{\"e\":3.5}]}}}}",
+      "want": "{\"a\":{\"b\":{\"c\":{\"d\":[1,2,{\"e\":3.5}]}}}}",
+      "got": "{\"a\":{\"b\":{\"c\":{\"d\":[1,2,{\"e\":3.5}]}}}}",
+      "conforms": true
+    },
+    {
+      "i": 21,
+      "name": "BOUNDARY kk=-4: the Rust's plain-decimal band starts at 1e-5",
+      "input": "0.00001",
+      "want": "0.00001",
+      "got": "1e-05",
+      "conforms": false
+    },
+    {
+      "i": 22,
+      "name": "kk=-4 with a fractional mantissa",
+      "input": "0.000012",
+      "want": "0.000012",
+      "got": "1.2e-05",
+      "conforms": false
+    },
+    {
+      "i": 23,
+      "name": "kk=-4 at the top of the band, just under 1e-4",
+      "input": "0.00009999999",
+      "want": "0.00009999999",
+      "got": "9.999999e-05",
+      "conforms": false
+    },
+    {
+      "i": 24,
+      "name": "kk=-4, negative, in an array with its int neighbour",
+      "input": "[-0.00001,0]",
+      "want": "[-0.00001,0]",
+      "got": "[-1e-05,0]",
+      "conforms": false
+    },
+    {
+      "i": 25,
+      "name": "ONE STEP BELOW the kk=-4 band: all three ports agree (exponent)",
+      "input": "9.99999e-6",
+      "want": "9.99999e-6",
+      "got": "9.99999e-06",
+      "conforms": false
+    },
+    {
+      "i": 26,
+      "name": "ONE STEP ABOVE the kk=-4 band: all three ports agree (plain)",
+      "input": "0.0001",
+      "want": "0.0001",
+      "got": "0.0001",
+      "conforms": true
+    },
+    {
+      "i": 27,
+      "name": "kk=6: the last plain-decimal step, all three ports agree",
+      "input": "999999.0",
+      "want": "999999.0",
+      "got": "999999.0",
+      "conforms": true
+    },
+    {
+      "i": 28,
+      "name": "kk=7: the Go port's cutover, the Rust still writes it in full",
+      "input": "1000000.0",
+      "want": "1000000.0",
+      "got": "1000000.0",
+      "conforms": true
+    },
+    {
+      "i": 29,
+      "name": "kk=7 with a fractional part",
+      "input": "9999999.0",
+      "want": "9999999.0",
+      "got": "9999999.0",
+      "conforms": true
+    },
+    {
+      "i": 30,
+      "name": "kk=7 at the bottom of the band",
+      "input": "1500000.0",
+      "want": "1500000.0",
+      "got": "1500000.0",
+      "conforms": true
+    },
+    {
+      "i": 31,
+      "name": "kk=16: the last plain-decimal step before the exponent band",
+      "input": "1000000000000000.0",
+      "want": "1000000000000000.0",
+      "got": "1000000000000000.0",
+      "conforms": true
+    },
+    {
+      "i": 32,
+      "name": "kk=16, the exact 2^53 float beside its (different) int neighbour",
+      "input": "[9007199254740993,9007199254740992.0]",
+      "want": "[9007199254740993,9007199254740992.0]",
+      "got": "[9007199254740993,9007199254740992.0]",
+      "conforms": true
+    },
+    {
+      "i": 33,
+      "name": "ONE STEP ABOVE the kk=16 band: all three ports agree (exponent)",
+      "input": "1e+17",
+      "want": "1e+17",
+      "got": "1e+17",
+      "conforms": true
+    },
+    {
+      "i": 34,
+      "name": "the whole float band in one value, so ordering is visible",
+      "input": "[0.00001,0.0001,999999.0,1000000.0,1000000000000000.0,1e+16]",
+      "want": "[0.00001,0.0001,999999.0,1000000.0,1000000000000000.0,1e+16]",
+      "got": "[1e-05,0.0001,999999.0,1000000.0,1000000000000000.0,1e+16]",
+      "conforms": false
+    },
+    {
+      "i": 35,
+      "name": "the signed exponent inside a structure, where a port that forgot it cannot hide",
+      "input": "[1e+16,1e+17,1e+21]",
+      "want": "[1e+16,1e+17,1e+21]",
+      "got": "[1e+16,1e+17,1e+21]",
+      "conforms": true
+    },
+    {
+      "i": 36,
+      "name": "the high band at kk = 100",
+      "input": "1e+100",
+      "want": "1e+100",
+      "got": "1e+100",
+      "conforms": true
+    },
+    {
+      "i": 37,
+      "name": "the smallest positive subnormal",
+      "input": "5e-324",
+      "want": "5e-324",
+      "got": "5e-324",
+      "conforms": true
+    },
+    {
+      "i": 38,
+      "name": "the largest finite f64",
+      "input": "1.7976931348623157e+308",
+      "want": "1.7976931348623157e+308",
+      "got": "1.7976931348623157e+308",
+      "conforms": true
+    },
+    {
+      "i": 39,
+      "name": "ordinary decimals, for the record",
+      "input": "[0.1,0.3,1.0,1000.0]",
+      "want": "[0.1,0.3,1.0,1000.0]",
+      "got": "[0.1,0.3,1.0,1000.0]",
+      "conforms": true
+    },
+    {
+      "i": 40,
+      "name": "an exact tie between two shortest forms takes the even digit",
+      "input": "[574536394552473.2,-574536394552473.8]",
+      "want": "[574536394552473.2,-574536394552473.8]",
+      "got": "[574536394552473.2,-574536394552473.8]",
+      "conforms": true
+    },
+    {
+      "i": 41,
+      "name": "a sealed entry body scored against null: `expected` is written",
+      "input": "{\"delta\":{\"after\":2.5,\"before\":null,\"changed\":true,\"magnitude\":1.0},\"expected\":null,\"imbalance\":1.0,\"seq\":3,\"ts\":3000}",
+      "want": "{\"delta\":{\"after\":2.5,\"before\":null,\"changed\":true,\"magnitude\":1.0},\"expected\":null,\"imbalance\":1.0,\"seq\":3,\"ts\":3000}",
+      "got": "{\"delta\":{\"after\":2.5,\"before\":null,\"changed\":true,\"magnitude\":1.0},\"expected\":null,\"imbalance\":1.0,\"seq\":3,\"ts\":3000}",
+      "conforms": true
+    },
+    {
+      "i": 42,
+      "name": "a sealed entry body with no prior: `expected` is absent",
+      "input": "{\"delta\":{\"after\":2.5,\"before\":null,\"changed\":true,\"magnitude\":1.0},\"seq\":1,\"ts\":3000}",
+      "want": "{\"delta\":{\"after\":2.5,\"before\":null,\"changed\":true,\"magnitude\":1.0},\"seq\":1,\"ts\":3000}",
+      "got": "{\"delta\":{\"after\":2.5,\"before\":null,\"changed\":true,\"magnitude\":1.0},\"seq\":1,\"ts\":3000}",
+      "conforms": true
+    }
+  ]
+}
